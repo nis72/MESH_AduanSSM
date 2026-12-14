@@ -551,6 +551,14 @@
           <span class="svc-cta">Open</span>
         </a>
 
+        <a class="svc-card" href="{{ route('ssm-service-desk.index') }}" style="--svc-accent:#6656A3;--svc-tint:#EFEBF8;">
+          <div class="svc-card-icon"><i class="bi bi-ticket-detailed"></i></div>
+          <div class="svc-card-title">SSM Service Desk</div>
+          <div class="svc-card-sub">SSM Request tickets</div>
+          <div class="svc-card-desc">Track SSM requests from receipt to resolution: overview dashboard, all tickets, new ticket forms and turnaround (TPOR) settings. Preview with sample data.</div>
+          <span class="svc-cta">Open</span>
+        </a>
+
         <a class="svc-card" href="{{ route('soalanbiskita.soalanbiskita.indexadmin') }}" style="--svc-accent:#B33A5B;--svc-tint:#F9E9EE;">
           <div class="svc-card-icon"><i class="bi bi-question-square"></i></div>
           <div class="svc-card-title">MOE Enquries</div>
@@ -2381,6 +2389,14 @@
           <span class="svc-cta">Open</span>
         </a>
 
+        <a class="svc-card" href="{{ route('ssm-service-desk.index') }}" style="--svc-accent:#6656A3;--svc-tint:#EFEBF8;">
+          <div class="svc-card-icon"><i class="bi bi-ticket-detailed"></i></div>
+          <div class="svc-card-title">SSM Service Desk</div>
+          <div class="svc-card-sub">SSM Request tickets</div>
+          <div class="svc-card-desc">Track SSM requests from receipt to resolution: overview dashboard, all tickets, new ticket forms and turnaround (TPOR) settings. Preview with sample data.</div>
+          <span class="svc-cta">Open</span>
+        </a>
+
         <a class="svc-card" href="{{ route('soalanbiskita.soalanbiskita.indexadmin') }}" style="--svc-accent:#B33A5B;--svc-tint:#F9E9EE;">
           <div class="svc-card-icon"><i class="bi bi-question-square"></i></div>
           <div class="svc-card-title">MOE Enquries</div>
@@ -2478,7 +2494,7 @@
 
         @if (Auth::check())
         @if (Auth::user()->hasRole('ROLE_SUPERADMIN') || Auth::user()->hasRole('ROLE_HRIDS') || Auth::user()->hasRole('ROLE_HRIDS_NONTEACHING') || Auth::user()->hasRole('ROLE_HRIDS_EXEC') || Auth::user()->hasRole('ROLE_HRIDS_HOD_TEACHING') || Auth::user()->hasRole('ROLE_HRIDS_HOD_NONTEACHING'))
-        <a class="svc-card" href="{{ route('hrm.index') }}" style="--svc-accent:#3B7A55;--svc-tint:#E9F3EC;">
+        <a class="svc-card" href="{{ Route::has('hrm.index') ? route('hrm.index') : '#' }}" style="--svc-accent:#3B7A55;--svc-tint:#E9F3EC;">
           <div class="svc-card-icon"><i class="bi bi-database"></i></div>
           <div class="svc-card-title">HRM</div>
           <div class="svc-card-sub">Human Resources Management</div>
