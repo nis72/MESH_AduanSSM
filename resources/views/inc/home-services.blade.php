@@ -226,11 +226,11 @@
             </div>
           </div><!-- End My SSM Modal-->
 
-          {{-- SSM Ticket Enquiries: the SSM Request Form. Each request becomes a ticket on the SSM Service Desk (admin side, /ssm-service-desk) --}}
+          {{-- Tiket Aduan SSM (SSM Helpdesk): the SSM Request Form. Each request becomes a ticket on the officer side (/ssm-service-desk) --}}
           <a class="svc-card" href="{{ route('ssm-service-desk.form') }}" style="--svc-accent:#6656A3;--svc-tint:#EFEBF8;">
             <div class="svc-card-icon"><i class="bi bi-ticket-detailed"></i></div>
-            <div class="svc-card-title">SSM Ticket Enquiries</div>
-            <div class="svc-card-sub">SSM Request Form</div>
+            <div class="svc-card-title">Tiket Aduan SSM</div>
+            <div class="svc-card-sub">SSM Helpdesk · Request Form</div>
             <div class="svc-card-desc">Submit an SSM request or enquiry (approver, role, password, IC number, appraisal and more) and get a Ticket ID to follow up on it.</div>
             <span class="svc-cta">Open</span>
           </a>

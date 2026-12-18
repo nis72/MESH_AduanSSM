@@ -95,7 +95,7 @@ class Notifier
                 return ['New SSM Request: ' . $no,
                     'Requester: ' . $ticket->requester_name . ' (' . $ticket->requester_unit . '). Type: ' . $v['{{request_type}}']
                         . '. Channel: ' . $ticket->channel . '. Priority: ' . $ticket->priority . '. TPOR deadline: *' . optional($ticket->tpor_deadline)->format('j M Y') . '*.',
-                    'Please assign this ticket on the SSM Service Desk: ' . url('/ssm-service-desk') . '#tickets'];
+                    'Please assign this ticket on Tiket Aduan SSM (SSM Helpdesk): ' . url('/ssm-service-desk') . '#tickets'];
         }
     }
 
@@ -117,7 +117,10 @@ class Notifier
         if ($ticket->requester_email) {
             $vars = self::placeholders($ticket);
             self::email($ticket, [$ticket->requester_email],
-                new SsmServiceDeskMail(strtr($template->subject, $vars), strtr($template->body, $vars), $ticket->ticket_no),
+                new SsmServiceDeskMail(strtr($template->subject, $vars), strtr($template->body, $vars), $ticket->ticket_no,
+                    // Opens the public form with the status check filled in with this Ticket ID (form.blade.php reads ?check=)
+                    route('ssm-service-desk.form') . '?check=' . rawurlencode($ticket->ticket_no), 'CHECK REQUEST STATUS',
+                    $ticket->requester_name),
                 '"' . $template->name . '" email sent to the requester (' . $ticket->requester_email . ').',
                 '"' . $template->name . '" email to the requester');
         }
@@ -153,11 +156,11 @@ class Notifier
                 . 'Priority: ' . $ticket->priority . "\n"
                 . 'Received: ' . $vars['{{received_date}}'] . "\n"
                 . 'TPOR deadline: ' . $vars['{{tpor_deadline}}'] . "\n\n"
-                . 'Please assign this ticket on the SSM Service Desk.';
+                . 'Please assign this ticket on Tiket Aduan SSM (SSM Helpdesk).';
 
             self::email($ticket, $emails,
                 new SsmServiceDeskMail('[' . $ticket->ticket_no . '] New SSM request', $body, $ticket->ticket_no,
-                    url('/ssm-service-desk') . '#tickets', 'Open SSM Service Desk'),
+                    url('/ssm-service-desk') . '#tickets', 'OPEN TIKET ADUAN SSM'),
                 'New-ticket email sent to the SSM team (' . count($emails) . ' member' . (count($emails) === 1 ? '' : 's') . ').',
                 'New-ticket email to the SSM team');
         }

@@ -10,6 +10,8 @@ use App\Models\SsmServiceDesk\Member;
 use App\Models\SsmServiceDesk\Setting;
 use App\Models\SsmServiceDesk\Template;
 use App\Models\SsmServiceDesk\Ticket;
+use App\Mail\SsmServiceDeskMail;
+use Illuminate\Support\Facades\Mail;
 use App\Support\SsmRequest\SsmRequestCatalog;
 use App\Support\SsmServiceDesk\MeshLists;
 use App\Support\SsmServiceDesk\Notifier;
@@ -31,7 +33,7 @@ use Illuminate\Validation\ValidationException;
  *
  * Who may do what (spec section 5):
  *   Admin  (ROLE_SUPERADMIN, or a member with role "admin"): everything, including assigning and Settings.
- *   Member (an active ssm_desk_members row): view tickets, change status and priority of tickets assigned to them,
+ *   Member (an active ssm_desk_members row): view tickets, change the status of tickets assigned to them (priority is admin only),
  *          comment, resolve.
  *
  * Request types, subcategories and their "03 Request details" fields come from SsmRequestCatalog, so the form and
@@ -41,6 +43,17 @@ use Illuminate\Validation\ValidationException;
  */
 class SsmServiceDeskController extends Controller
 {
+    public function __construct()
+    {
+        // "View as" (Super Admin): while the page is shown as someone else it sends X-SSM-View-As, and nothing is saved
+        $this->middleware(function ($request, $next) {
+            abort_if($request->hasHeader('X-SSM-View-As') && !$request->isMethodSafe(), 403,
+                'You are viewing the page as someone else, so nothing is saved.');
+
+            return $next($request);
+        });
+    }
+
     /* ------------------------------------------------------------------ catalog */
 
     /** Everything the New ticket form needs: types, subcategories, fields, channels, units, statuses. */
@@ -154,6 +167,9 @@ class SsmServiceDeskController extends Controller
 
         if (array_key_exists('assigned_member_id', $data) && !$admin) {
             abort(403, 'Only administrators can assign tickets.');
+        }
+        if (array_key_exists('priority', $data) && !$admin && $data['priority'] !== $ticket->priority) {
+            abort(403, 'Only administrators can change the priority.');
         }
         if (!$admin && !$mine) {
             abort(403, 'You can only update tickets assigned to you.');
@@ -348,6 +364,8 @@ class SsmServiceDeskController extends Controller
         return response()->json([
             'is_admin' => $this->isAdmin(),
             'me' => $this->currentMember(),
+            // "View as" a member (the page only changes what it shows): Super Admins only
+            'can_view_as' => $this->isSuperAdmin(),
             'tpor_duration' => $setting->tpor_duration,
             'working_days' => $setting->working_days,
             'holidays' => Holiday::query()->orderBy('date')->get(['id', 'date', 'name']),
@@ -403,17 +421,53 @@ class SsmServiceDeskController extends Controller
         return $this->settings();
     }
 
-    /** Admin only. Body: name, email, role, user_id (optional: links the member to a MESH account for "Me"). */
+    /**
+     * Admin only. Settings > Members & roles, "Add member": find MESH accounts by name or email (at least 2 characters).
+     * Up to 10, with whether each is already a member.
+     */
+    public function accounts(Request $request)
+    {
+        $this->requireAdmin();
+        $q = trim((string) $request->query('q', ''));
+        if (mb_strlen($q) < 2) {
+            return response()->json(['accounts' => []]);
+        }
+        // SQL Server LIKE: [ % _ typed by the user are matched as themselves
+        $safe = str_replace(['[', '%', '_'], ['[[]', '[%]', '[_]'], $q);
+        $users = \App\User::query()
+            ->where(function ($w) use ($safe) { $w->where('name', 'like', '%'.$safe.'%')->orWhere('email', 'like', '%'.$safe.'%'); })
+            ->orderByRaw('CASE WHEN name LIKE ? THEN 0 ELSE 1 END', [$safe.'%'])   // names that start with it first
+            ->orderBy('name')->limit(10)->get(['id', 'name', 'email']);
+        $members = Member::query()->whereIn('user_id', $users->pluck('id'))->pluck('user_id')->all();
+
+        return response()->json(['accounts' => $users->map(function ($u) use ($members) {
+            return ['id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'is_member' => in_array($u->id, $members)];
+        })->values()]);
+    }
+
+    /**
+     * Admin only. Body: user_id (a MESH account, from accounts() above) and role. The member's name and email are
+     * taken from that account. Without user_id, name and email are used as given (older members were added that way).
+     */
     public function storeMember(Request $request)
     {
         $this->requireAdmin();
 
         $data = $request->validate([
-            'name' => 'required|string|max:150',
+            'name' => 'required_without:user_id|nullable|string|max:150',
             'email' => 'nullable|email|max:150',
             'role' => 'required|in:admin,member',
-            'user_id' => 'nullable|integer|unique:ssm_desk_members,user_id',
+            'user_id' => 'nullable|integer|exists:users,id|unique:ssm_desk_members,user_id',
+        ], [
+            'user_id.unique' => 'This person is already a member.',
+            'user_id.exists' => 'That MESH account was not found.',
         ]);
+
+        if (!empty($data['user_id'])) {
+            $user = \App\User::query()->find($data['user_id'], ['id', 'name', 'email']);
+            $data['name'] = Str::limit((string) $user->name, 150, '');
+            $data['email'] = $user->email;
+        }
 
         // Link the member to their MESH account by email, so "Me" and the member permissions work for them
         if (empty($data['user_id']) && !empty($data['email'])) {
@@ -454,6 +508,40 @@ class SsmServiceDeskController extends Controller
         ]));
 
         return response()->json($template);
+    }
+
+    /**
+     * Admin only. "Send me a test" in Settings > Templates: emails the subject and message being edited (not yet saved)
+     * to the signed-in person, filled in from the ticket picked for the preview (or the newest ticket), marked [TEST].
+     * Body: subject, body, ticket_id (optional).
+     */
+    public function testTemplate(Request $request, Template $template)
+    {
+        $this->requireAdmin();
+        $data = $request->validate([
+            'subject' => 'required|string|max:255',
+            'body' => 'required|string|max:10000',
+            'ticket_id' => 'nullable|integer',
+        ]);
+        $to = optional(Auth::user())->email;
+        if (!$to) {
+            throw ValidationException::withMessages(['subject' => 'Your MESH account has no email address to send the test to.']);
+        }
+
+        $ticket = (!empty($data['ticket_id']) ? Ticket::find($data['ticket_id']) : null) ?: Ticket::query()->latest('id')->first();
+        $vars = $ticket ? Notifier::placeholders($ticket) : [
+            '{{ticket_id}}' => 'SSM-0000', '{{requester_name}}' => 'Sample Requester', '{{request_type}}' => 'Password / Email',
+            '{{received_date}}' => now()->format('j F Y, g:i A'), '{{tpor_deadline}}' => now()->addDays(3)->format('j F Y'),
+        ];
+        // The status the message is sent with
+        $statusByEvent = ['received' => 'Open', 'in_progress' => 'In Progress', 'escalated' => 'Escalated', 'resolved' => 'Resolved'];
+        $vars['{{status}}'] = $statusByEvent[$template->event] ?? 'Open';
+        $no = $vars['{{ticket_id}}'];
+
+        Mail::to($to)->send(new SsmServiceDeskMail('[TEST] ' . strtr($data['subject'], $vars), strtr($data['body'], $vars), $no,
+            route('ssm-service-desk.form') . '?check=' . rawurlencode($no), 'CHECK REQUEST STATUS', $vars['{{requester_name}}']));
+
+        return response()->json(['sent_to' => $to]);
     }
 
     /* ------------------------------------------------------------------ helpers */
@@ -556,10 +644,16 @@ class SsmServiceDeskController extends Controller
         return $cache[$id];
     }
 
-    private function isAdmin(): bool
+    private function isSuperAdmin(): bool
     {
         $user = Auth::user();
-        if ($user && method_exists($user, 'hasRole') && $user->hasRole('ROLE_SUPERADMIN')) {
+
+        return $user && method_exists($user, 'hasRole') && $user->hasRole('ROLE_SUPERADMIN');
+    }
+
+    private function isAdmin(): bool
+    {
+        if ($this->isSuperAdmin()) {
             return true;
         }
 

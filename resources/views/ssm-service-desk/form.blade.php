@@ -372,6 +372,18 @@
   $errorMessages = $errors->getMessages();
 @endphp
 <script src="{{ asset('assets/vendors/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+<script>
+  /* "CHECK REQUEST STATUS" in the SSM emails links here with ?check=<Ticket ID>: open the status check with the ID filled in,
+     so the requester only types their IC number */
+  (function () {
+    var id = new URLSearchParams(location.search).get('check');
+    var box = document.getElementById('statusModal');
+    if (!id || !box || !window.bootstrap) return;
+    document.getElementById('st_no').value = id.slice(0, 30);
+    box.addEventListener('shown.bs.modal', function () { document.getElementById('st_ic').focus(); }, { once: true });
+    bootstrap.Modal.getOrCreateInstance(box).show();
+  })();
+</script>
 @include('ssm-service-desk.partials.search-select')
 <script>
 (function () {

@@ -425,6 +425,17 @@
         @endif
         @endif
 
+        {{-- Tiket Aduan SSM (SSM Helpdesk), officer side. The page is Super Admin only (routes/web.php), so only Super Admin sees this card --}}
+        @if (Auth::user()->hasRole('ROLE_SUPERADMIN'))
+        <a class="svc-card" href="{{ route('ssm-service-desk.index') }}" style="--svc-accent:#6656A3;--svc-tint:#EFEBF8;">
+          <div class="svc-card-icon"><i class="bi bi-ticket-detailed"></i></div>
+          <div class="svc-card-title">Tiket Aduan SSM</div>
+          <div class="svc-card-sub">SSM Helpdesk · request tickets</div>
+          <div class="svc-card-desc">Track SSM requests from receipt to resolution: overview dashboard, all tickets, new ticket forms and turnaround (TPOR) settings.</div>
+          <span class="svc-cta">Open</span>
+        </a>
+        @endif
+
       </div>
     </div>
     @endif
@@ -548,14 +559,6 @@
           <div class="svc-card-title">DSS</div>
           <div class="svc-card-sub">DevOps Support Service</div>
           <div class="svc-card-desc">Manage, monitor, and coordinate technical support requests through the DevOps Support Desk.</div>
-          <span class="svc-cta">Open</span>
-        </a>
-
-        <a class="svc-card" href="{{ route('ssm-service-desk.index') }}" style="--svc-accent:#6656A3;--svc-tint:#EFEBF8;">
-          <div class="svc-card-icon"><i class="bi bi-ticket-detailed"></i></div>
-          <div class="svc-card-title">SSM Service Desk</div>
-          <div class="svc-card-sub">SSM Request tickets</div>
-          <div class="svc-card-desc">Track SSM requests from receipt to resolution: overview dashboard, all tickets, new ticket forms and turnaround (TPOR) settings. Preview with sample data.</div>
           <span class="svc-cta">Open</span>
         </a>
 
@@ -2265,6 +2268,17 @@
         @endif
         @endif
 
+        {{-- Tiket Aduan SSM (SSM Helpdesk), officer side. The page is Super Admin only (routes/web.php), so only Super Admin sees this card --}}
+        @if (Auth::user()->hasRole('ROLE_SUPERADMIN'))
+        <a class="svc-card" href="{{ route('ssm-service-desk.index') }}" style="--svc-accent:#6656A3;--svc-tint:#EFEBF8;">
+          <div class="svc-card-icon"><i class="bi bi-ticket-detailed"></i></div>
+          <div class="svc-card-title">Tiket Aduan SSM</div>
+          <div class="svc-card-sub">SSM Helpdesk · request tickets</div>
+          <div class="svc-card-desc">Track SSM requests from receipt to resolution: overview dashboard, all tickets, new ticket forms and turnaround (TPOR) settings.</div>
+          <span class="svc-cta">Open</span>
+        </a>
+        @endif
+
       </div>
     </div>
     @endif
@@ -2386,14 +2400,6 @@
           <div class="svc-card-title">DSS</div>
           <div class="svc-card-sub">DevOps Support Service</div>
           <div class="svc-card-desc">Manage, monitor, and coordinate technical support requests through the DevOps Support Desk.</div>
-          <span class="svc-cta">Open</span>
-        </a>
-
-        <a class="svc-card" href="{{ route('ssm-service-desk.index') }}" style="--svc-accent:#6656A3;--svc-tint:#EFEBF8;">
-          <div class="svc-card-icon"><i class="bi bi-ticket-detailed"></i></div>
-          <div class="svc-card-title">SSM Service Desk</div>
-          <div class="svc-card-sub">SSM Request tickets</div>
-          <div class="svc-card-desc">Track SSM requests from receipt to resolution: overview dashboard, all tickets, new ticket forms and turnaround (TPOR) settings. Preview with sample data.</div>
           <span class="svc-cta">Open</span>
         </a>
 

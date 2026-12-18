@@ -519,7 +519,7 @@ Route::group(
 // SSM Service Desk: full front-end prototype of the Figma "SSM Requests" design (Overview, All Tickets, board,
 // ticket details, every request-type form, Settings). Sample data only, nothing is saved.
 // Linked from the Super Admin dashboard, "Support Requests". View: resources/views/ssm-service-desk/index.blade.php
-Route::view('/ssm-service-desk', 'ssm-service-desk.index', ['pagename' => 'SSM Service Desk'])
+Route::view('/ssm-service-desk', 'ssm-service-desk.index', ['pagename' => 'Tiket Aduan SSM · SSM Helpdesk'])
      ->name('ssm-service-desk.index')
      ->middleware('auth', 'verified', 'checkRole:ROLE_SUPERADMIN');
 
@@ -556,9 +556,19 @@ Route::group(
 
           Route::get('/settings', 'SsmServiceDeskController@settings')->name('ssm-service-desk.api.settings');
           Route::put('/settings', 'SsmServiceDeskController@updateSettings')->name('ssm-service-desk.api.settings.update');
+          Route::get('/accounts', 'SsmServiceDeskController@accounts')->name('ssm-service-desk.api.accounts');
           Route::post('/members', 'SsmServiceDeskController@storeMember')->name('ssm-service-desk.api.members.store');
           Route::patch('/members/{member}', 'SsmServiceDeskController@updateMember')->whereNumber('member')->name('ssm-service-desk.api.members.update');
           Route::patch('/templates/{template}', 'SsmServiceDeskController@updateTemplate')->whereNumber('template')->name('ssm-service-desk.api.templates.update');
+          // "Send me a test" (Settings > Templates): at most 5 a minute
+          Route::post('/templates/{template}/test', 'SsmServiceDeskController@testTemplate')->whereNumber('template')->middleware('throttle:5,1')->name('ssm-service-desk.api.templates.test');
+
+          // Report Builder tab: my saved reports, and the Excel download (SsmServiceDeskReportController)
+          Route::get('/reports', 'SsmServiceDeskReportController@index')->name('ssm-service-desk.api.reports.index');
+          Route::post('/reports', 'SsmServiceDeskReportController@store')->name('ssm-service-desk.api.reports.store');
+          Route::put('/reports/{report}', 'SsmServiceDeskReportController@update')->whereNumber('report')->name('ssm-service-desk.api.reports.update');
+          Route::delete('/reports/{report}', 'SsmServiceDeskReportController@destroy')->whereNumber('report')->name('ssm-service-desk.api.reports.destroy');
+          Route::post('/reports/excel', 'SsmServiceDeskReportController@excel')->name('ssm-service-desk.api.reports.excel');
      }
 );
 

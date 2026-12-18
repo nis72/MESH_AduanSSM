@@ -179,7 +179,7 @@
       {{-- SSM Service Desk: standing alerts, no read/unread. Each opens the ticket in the desk (?ticket= opens its drawer). --}}
       <div class="mesh-annbell-ssm">
         <div class="mesh-annbell-section">
-          <i class="bi bi-life-preserver"></i> SSM Service Desk
+          <i class="bi bi-life-preserver"></i> Tiket Aduan SSM · SSM Helpdesk
           <a href="{{ route('ssm-service-desk.index') }}#tickets" class="mesh-annbell-sectionlink">Open desk</a>
         </div>
 
